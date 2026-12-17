@@ -16,6 +16,7 @@ if SRC_POINT_PATH not in sys.path:
 from src_point import basics
 from src_point import preprocessing_delft3d4, postprocessing_delft3d4
 from src_point.mem import mem as MEM
+from src_point import mem_delft3d4
 # from src_point.tidaldatums_delft3d4 import calculate_tidal_metrics_from_csv
 
 startTime = time.time()
@@ -27,6 +28,9 @@ parser.add_argument("--all", action="store_true", help="Run all steps")
 parser.add_argument("--preprocessing", action="store_true", help="Run preprocessing")
 parser.add_argument("--mem", action="store_true", help="Run MEM step")
 parser.add_argument("--postprocessing", action="store_true", help="Run postprocessing step")
+parser.add_argument("--mem_module", choices=["weads", "delft3d4"], default="weads",
+                    help="MEM implementation: 'weads' (shared src_point/mem.py, default) or "
+                         "'delft3d4' (grid-based src_point/mem_delft3d4.py)")
 
 # Required input files
 parser.add_argument("--inputGrdFile", type=str, help="Delft3D grid file (*.grd)")
@@ -80,14 +84,24 @@ if args.preprocessing:
 
 # Step 2: MEM step
 if args.mem:
-    print("Running MEM Step...")
-    MEM(interpolateHarmonicsFile=args.outputMEMFile,
-        vegetationFile=args.inputvegetationFile,
-        outputMEMFile=args.outputMEMFile,
-        inEPSG=args.inEPSG,
-        outEPSG=args.outEPSG,
-        deltaT=args.deltaT
-    )
+    print(f"Running MEM Step ({args.mem_module})...")
+    if args.mem_module == "delft3d4":
+        mem_delft3d4.mem_delft(
+            domainIOFile=args.outputMEMFile,
+            vegetationFile=args.inputvegetationFile,
+            outputMEMFile=args.outputMEMFile,
+            inEPSG=args.inEPSG,
+            outEPSG=args.outEPSG,
+            deltaT=args.deltaT
+        )
+    else:
+        MEM(interpolateHarmonicsFile=args.outputMEMFile,
+            vegetationFile=args.inputvegetationFile,
+            outputMEMFile=args.outputMEMFile,
+            inEPSG=args.inEPSG,
+            outEPSG=args.outEPSG,
+            deltaT=args.deltaT
+        )
 
 # Step 3: Postprocessing step
 if args.postprocessing:
